@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { AppError } from '../domain/errors'
-import { IMAGE_MAX_BYTES, uploadImage, uploadImages, validateImageFile } from './upload'
+import { IMAGE_MAX_BYTES, computeTargetSize, extractStoragePath, uploadImage, uploadImages, validateImageFile } from './upload'
 
 function makeFile(content: string, type: string, name: string) {
   return new File([content], name, { type })
@@ -22,6 +22,17 @@ describe('图片上传校验', () => {
     const file = makeFile('image-bytes', 'image/png', 'ok.png')
     const url = await uploadImage(file)
     expect(url.startsWith('data:image/png;base64,')).toBe(true)
+  })
+
+  it('按最长边计算压缩尺寸', () => {
+    expect(computeTargetSize(3000, 2000, 1600)).toEqual({ width: 1600, height: 1067, changed: true })
+    expect(computeTargetSize(800, 600, 1600).changed).toBe(false)
+  })
+
+  it('只解析本项目的 Storage 路径', () => {
+    expect(extractStoragePath('https://abc.supabase.co/storage/v1/object/public/uploads/uid/a.png')).toBe('uid/a.png')
+    expect(extractStoragePath('https://example.com/a.png')).toBeNull()
+    expect(extractStoragePath('data:image/png;base64,aaa')).toBeNull()
   })
 
   it('批量上传限制数量并保持顺序', async () => {

@@ -193,7 +193,18 @@ find /www/backup -name '*.gz' -mtime +14 -delete
 - 反向代理关键项：`proxy_buffering off`、`proxy_read_timeout 120s`、`client_max_body_size 128k`、`access_log off`。
 - 安全：只监听 127.0.0.1；安全组不开放 8787；CORS 白名单为生产域名；日志不记录正文与 token。
 - 轮换：模型 Key 泄露或例行轮换时，只改 env 文件并 `systemctl restart zhijian-bff`，前端无需重新构建。
-- 验证：`npm run verify:ai`、`npm run verify:storage`（需测试账号）、`npm run check:secrets`。
+- 验证：`npm run verify:ai`、`npm run verify:storage`、`npm run verify:storage:cleanup`（需测试账号）、`npm run check:secrets`。
+
+### Storage 清理 cron
+
+```cron
+# 每天 04:00 清理超过 30 天且无引用的上传对象
+0 4 * * * cd /www/wwwroot/zhiyue/current && node scripts/storage-cleanup.mjs --grace-days=30 >> /www/wwwroot/zhiyue/shared/logs/storage-cleanup.log 2>&1
+```
+
+- 清理脚本需要可登录账号：在 env 中配置 `CLEANUP_EMAIL` / `CLEANUP_PASSWORD`（建议单独账号）；
+- 先 `--dry-run` 查看候选清单，再正式执行；
+- 当前按用户维度清理；全站清理需要 service_role 或管理员遍历用户。
 
 ---
 

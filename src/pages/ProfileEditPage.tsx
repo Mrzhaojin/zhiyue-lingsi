@@ -4,7 +4,7 @@ import type { User } from '../domain/models'
 import { useCurrentProfile, useUpdateProfile } from '../features/settings/queries'
 import { ChevronLeftIcon } from '../ui/ChevronLeftIcon'
 import { useToast } from '../ui/useToast'
-import { uploadImage } from '../lib/upload'
+import { deleteStorageObjects, uploadImage } from '../lib/upload'
 
 function clampText(value: string, maxLen: number) {
   const v = value.trim()
@@ -56,6 +56,9 @@ function ProfileForm(props: { user: User }) {
       },
       {
         onSuccess: () => {
+          if (user.avatarUrl && user.avatarUrl !== avatarUrl) {
+            void deleteStorageObjects([user.avatarUrl])
+          }
           toast.push('已保存', 'success')
           navigate(-1)
         },

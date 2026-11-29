@@ -20,7 +20,9 @@
     "check:secrets": "node scripts/check-secrets.mjs",
     "rag:index": "node scripts/rag-index.mjs",
     "eval:rag": "node scripts/eval-rag.mjs",
-    "verify:storage": "node scripts/verify-storage.mjs"
+    "verify:storage": "node scripts/verify-storage.mjs",
+    "storage:cleanup": "node scripts/storage-cleanup.mjs",
+    "verify:storage:cleanup": "node scripts/verify-storage-cleanup.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.103.0",
