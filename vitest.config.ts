@@ -6,5 +6,9 @@ export default defineConfig({
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
+    testTimeout: 30000,
+    env: {
+      VITE_LOCAL_MODE: 'true',
+    },
   },
 })

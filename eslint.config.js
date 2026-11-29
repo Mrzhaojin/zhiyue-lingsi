@@ -20,6 +20,16 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  // 允许以 _ 前缀标记「接口要求但实现未使用」的参数
+  {
+    files: ['**/*.{ts,tsx}'],
+    rules: {
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' },
+      ],
+    },
+  },
   // 分层边界：表现层不得直接依赖存储/认证实现，所有浏览器存储走 lib/storage
   {
     files: ['src/pages/**/*.{ts,tsx}', 'src/components/**/*.{ts,tsx}', 'src/app/**/*.{ts,tsx}'],

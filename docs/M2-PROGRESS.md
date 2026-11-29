@@ -11,7 +11,7 @@
 | RLS 策略 | ✅ 已生效 | `verify:cloud` 匿名/表访问检查通过 |
 | 服务端 RPC | ✅ 已生效 | 发布/软删/互动/评论/对账 |
 | 云 auth 客户端 | ✅ 已存在 | PKCE、会话持久化、身份同步到本地数据层 |
-| 云数据仓储 | ⏳ 未开始 | 当前云端登录后数据仍写本地 IndexedDB（见下方说明） |
+| 云数据仓储 | ✅ 已完成 | `repositories/cloud/*`；按 `runtimeMode` 自动切换；真实云端集成测试 5/5 |
 | Storage | ⏳ M4 | 头像/图片仍以 data URL 存储 |
 
 ## 已验证
@@ -35,10 +35,20 @@ npm run verify:cloud                → 2/8（auth ✅，表/RLS 待执行迁移
 
 可选：SQL Editor 执行 `supabase/seed.sql` 写入 3 本公版书。
 
+## 云端仓储（已完成）
+
+- 入口：`src/data/repositories/index.ts` 按 `runtimeMode` 选择 `localRepositories` / `cloudRepositories`。
+- 覆盖：posts、notes（含 publish/unpublish/软删）、comments、interactions（RPC）、books/chapters、profiles/settings、shelf、reading、vocab、notifications、assistant、admin_config。
+- 写入统一走服务端 RPC；计数无法被客户端伪造。
+- 云端没有本地 Dexie 写入，因此新增全局 mutation 成功 → `invalidateQueries()`，保证云端写后 UI 刷新。
+- 真实集成测试：`RUN_CLOUD_REPOS=1 npx vitest run src/data/repositories/cloud/cloud.integration.test.ts` → **5/5**（资料/书库、笔记发布 join、帖子+评论、书架/进度/生词/通知/AI、备份边界）。
+
 ## 已知边界（不装样子）
 
-- 现在云端模式只解决**登录**：`syncIdentity()` 会把 Supabase uid 写入本地 IndexedDB 作为当前用户，数据仍在本机。
-- 真正的云数据读写（仓储云适配器）是下一步；在此之前，云端账号的多设备数据不会同步。
+- 云端模式的业务数据已走 Supabase；本地 IndexedDB 仍会在启动时初始化（保留离线回退与身份记录），但页面不再读写它。
+- 云端模式不支持应用内 JSON 备份/导入（提示使用 Supabase 备份）。
+- 阅读时长在云端暂不累加（等后续 RPC）；标签表写入仅管理员，普通用户新标签不落库但会写入笔记的 tags 数组。
+- 列表分页使用 offset；热门排序在客户端对当前页排序（数据量大时需改 RPC）。
 - RLS 的越权测试需要在迁移执行后用真实 JWT 跑；脚本已预留登录态检查。
 
 ## 下一步

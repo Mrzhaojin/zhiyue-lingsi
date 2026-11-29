@@ -39,7 +39,7 @@ export function deleteAIChatThread(threadId: string) {
 }
 
 export function addAIChatMessage(
-  input: Omit<AIChatMessage, 'createdAt'> & { id?: string; createdAt?: number },
+  input: Omit<AIChatMessage, 'id' | 'createdAt'> & { id?: string; createdAt?: number },
 ): AIChatMessage {
   return mutate((db, ctx) => {
     const message: AIChatMessage = { ...input, id: input.id ?? nanoid(), createdAt: input.createdAt ?? now() }

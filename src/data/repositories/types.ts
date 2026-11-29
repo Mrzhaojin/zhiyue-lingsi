@@ -123,7 +123,7 @@ export interface AssistantRepository {
   createThread(userId: string, title?: string): Promise<AIChatThread>
   deleteThread(threadId: string): Promise<void>
   listMessages(threadId: string): Promise<AIChatMessage[]>
-  appendMessage(input: Omit<AIChatMessage, 'createdAt'> & { id?: string; createdAt?: number }): Promise<AIChatMessage>
+  appendMessage(input: Omit<AIChatMessage, 'id' | 'createdAt'> & { id?: string; createdAt?: number }): Promise<AIChatMessage>
   listAnalyses(userId: string): Promise<AIAnalysisRecord[]>
   saveAnalysis(input: Omit<AIAnalysisRecord, 'id' | 'createdAt'> & { id?: string; createdAt?: number }): Promise<AIAnalysisRecord>
   deleteAnalysis(id: string): Promise<void>
