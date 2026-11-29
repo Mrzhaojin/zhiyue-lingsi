@@ -12,7 +12,8 @@
 | `all-in-one.sql` | 上面三个文件的合并版，供 Dashboard 一次性粘贴 |
 | `../scripts/verify-cloud.mjs` | 只读验证：连通性、表是否存在、匿名 RLS、登录态 profile |
 | `../scripts/verify-cloud-rls.mjs` | 写路径验证：草稿→发布→点赞→匿名可见性→防提权→软删（需测试账号） |
-| `seed.sql` | 公版书种子（可重复执行） |
+| `seed.sql` | 公版书种子（可重复执行；当前 13 本书 / 14 个章节） |
+| `migrations/0004_storage.sql` | Storage bucket `uploads` + RLS（M4 图片上传） |
 
 ## 应用步骤
 
@@ -37,7 +38,7 @@
    where id = (select id from auth.users where email = 'you@example.com');
    ```
 
-6. 可选：执行 `supabase/seed.sql`，写入 3 本公版书（红楼梦 / The Great Gatsby / 狂人日记），用于云端演示。
+6. 可选：执行 `supabase/seed.sql`（RAG 语料）与 `supabase/migrations/0004_storage.sql`（图片上传），写入 3 本公版书（红楼梦 / The Great Gatsby / 狂人日记），用于云端演示。
 
 7. 验证：
 

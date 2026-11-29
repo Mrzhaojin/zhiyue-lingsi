@@ -206,3 +206,12 @@ find /www/backup -name '*.gz' -mtime +14 -delete
 - 向量索引文件 `server/.cache/rag-index.json`，语料变更后自动重建；也可 `npm run rag:index -- --force`。
 - CPU 推理：当前 6 chunks 首次建索引约 3–5s；语料规模上去后建议启动时预热。
 - 备份：`server/.cache` 可不备份（可重建），但离线部署时模型目录需要保留。
+---
+
+## 11. 对象存储（M4）
+
+- 迁移：`supabase/migrations/0004_storage.sql` 创建 `uploads` bucket（public read，5MB，仅图片）与 RLS。
+- 路径规范：`uploads/<uid>/<nanoid>.<ext>`；Storage RLS 只允许本人写入，公开读取。
+- 前端：`src/lib/upload.ts` 统一上传；本地模式自动回退 data URL。
+- 安全：不把服务端 key 暴露给前端；上传鉴权走 Supabase JWT；bucket 限额 5MB 与 MIME 白名单双保险。
+- 后续：图片压缩、删除内容时清理对象、CDN 变换。

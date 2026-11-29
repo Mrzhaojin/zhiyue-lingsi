@@ -83,12 +83,164 @@
         "type": "book",
         "id": "book-gatsby"
       }
+    },
+    {
+      "question": "《论语》记录的是谁及其弟子的言行？",
+      "expected": {
+        "type": "book",
+        "id": "book-lunyu"
+      }
+    },
+    {
+      "question": "“学而时习之，不亦说乎”出自哪部经典？",
+      "expected": {
+        "type": "chapter",
+        "id": "chapter-lunyu-xueer"
+      }
+    },
+    {
+      "question": "“三十而立，四十而不惑”出自哪一章？",
+      "expected": {
+        "type": "chapter",
+        "id": "chapter-lunyu-weizheng"
+      }
+    },
+    {
+      "question": "《静夜思》的作者是谁？",
+      "expected": {
+        "type": "book",
+        "id": "book-jingyesi"
+      }
+    },
+    {
+      "question": "“举头望明月，低头思故乡”出自哪首诗？",
+      "expected": {
+        "type": "chapter",
+        "id": "chapter-jingyesi-1"
+      }
+    },
+    {
+      "question": "《春晓》的作者是谁？",
+      "expected": {
+        "type": "book",
+        "id": "book-chunxiao"
+      }
+    },
+    {
+      "question": "“夜来风雨声，花落知多少”出自哪首诗？",
+      "expected": {
+        "type": "chapter",
+        "id": "chapter-chunxiao-1"
+      }
+    },
+    {
+      "question": "《登鹳雀楼》的作者是谁？",
+      "expected": {
+        "type": "book",
+        "id": "book-dengguequelou"
+      }
+    },
+    {
+      "question": "“欲穷千里目，更上一层楼”出自哪首诗？",
+      "expected": {
+        "type": "chapter",
+        "id": "chapter-dengguequelou-1"
+      }
+    },
+    {
+      "question": "Pride and Prejudice 的作者是谁？",
+      "expected": {
+        "type": "book",
+        "id": "book-pride"
+      }
+    },
+    {
+      "question": "“It is a truth universally acknowledged”出自哪部小说？",
+      "expected": {
+        "type": "chapter",
+        "id": "chapter-pride-1"
+      }
+    },
+    {
+      "question": "Walden 的作者是谁？",
+      "expected": {
+        "type": "book",
+        "id": "book-walden"
+      }
+    },
+    {
+      "question": "“I went to the woods because I wished to live deliberately”出自哪部作品？",
+      "expected": {
+        "type": "chapter",
+        "id": "chapter-walden-1"
+      }
+    },
+    {
+      "question": "Hamlet 的作者是谁？",
+      "expected": {
+        "type": "book",
+        "id": "book-hamlet"
+      }
+    },
+    {
+      "question": "“To be, or not to be”出自哪部戏剧？",
+      "expected": {
+        "type": "chapter",
+        "id": "chapter-hamlet-1"
+      }
+    },
+    {
+      "question": "《故乡》的作者是谁？",
+      "expected": {
+        "type": "book",
+        "id": "book-guxiang"
+      }
+    },
+    {
+      "question": "“我冒了严寒，回到相隔二千余里”出自哪篇作品？",
+      "expected": {
+        "type": "chapter",
+        "id": "chapter-guxiang-1"
+      }
+    },
+    {
+      "question": "《从百草园到三味书屋》的作者是谁？",
+      "expected": {
+        "type": "book",
+        "id": "book-baicaoyuan"
+      }
+    },
+    {
+      "question": "“其中似乎确凿只有一些野草”出自哪篇散文？",
+      "expected": {
+        "type": "chapter",
+        "id": "chapter-baicaoyuan-1"
+      }
+    },
+    {
+      "question": "《道德经》的作者是谁？",
+      "expected": {
+        "type": "book",
+        "id": "book-daodejing"
+      }
+    },
+    {
+      "question": "“道可道，非常道”出自哪部作品？",
+      "expected": {
+        "type": "chapter",
+        "id": "chapter-daodejing-1"
+      }
     }
   ],
   "unanswerable": [
     "红楼梦里贾宝玉的银行卡密码是多少？",
     "书里有没有提到登月计划？",
     "三体里的面壁计划是谁提出的？",
-    "鲁迅在哪一年获得诺贝尔文学奖？"
+    "鲁迅在哪一年获得诺贝尔文学奖？",
+    "哈姆雷特里的霍拉旭的生日是哪天？",
+    "论语里孔子用过什么品牌的手机？",
+    "瓦尔登湖里梭罗的股票收益如何？",
+    "登鹳雀楼里王之涣登楼用了多少秒？",
+    "道德经里“道”的英文单词首字母是什么？"
   ]
 }

@@ -80,8 +80,8 @@ describe('云端 SQL 迁移（PGlite 真实执行）', () => {
     await db.exec(SEED)
     const books = await db.query('select count(*)::int as count from public.books')
     const chapters = await db.query('select count(*)::int as count from public.chapters')
-    expect(Number(rowsOf(books)[0].count)).toBe(3)
-    expect(Number(rowsOf(chapters)[0].count)).toBe(3)
+    expect(Number(rowsOf(books)[0].count)).toBe(13)
+    expect(Number(rowsOf(chapters)[0].count)).toBe(14)
   })
 
   it('迁移可重复执行（幂等）', async () => {

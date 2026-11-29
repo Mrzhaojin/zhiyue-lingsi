@@ -5,23 +5,9 @@ import { useAdminConfig, useEnsureTag } from '../features/library/queries'
 import { useCreatePost, usePost, useUpdatePost } from '../features/posts/queries'
 import { checkContentAllowed } from '../services/keywordFilter'
 import { useToast } from '../ui/useToast'
+import { uploadImages } from '../lib/upload'
 import { ChevronLeftIcon } from '../ui/ChevronLeftIcon'
 import { ImagePlus, X } from 'lucide-react'
-
-function readFilesAsDataUrls(files: FileList): Promise<string[]> {
-  const list = Array.from(files).slice(0, 9)
-  return Promise.all(
-    list.map(
-      (f) =>
-        new Promise<string>((resolve, reject) => {
-          const reader = new FileReader()
-          reader.onload = () => resolve(String(reader.result ?? ''))
-          reader.onerror = () => reject(new Error('read failed'))
-          reader.readAsDataURL(f)
-        }),
-    ),
-  )
-}
 
 export function NewPostPage() {
   const toast = useToast()
@@ -193,7 +179,7 @@ export function NewPostPage() {
                 const files = e.target.files
                 if (!files || files.length === 0) return
                 try {
-                  const urls = await readFilesAsDataUrls(files)
+                  const urls = await uploadImages(files)
                   setImageUrls((prev) => [...prev, ...urls].slice(0, 9))
                 } catch {
                   toast.push('图片读取失败', 'error')

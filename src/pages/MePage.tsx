@@ -36,9 +36,14 @@ export function MePage() {
             display: 'grid',
             placeItems: 'center',
             border: '2px solid #fff',
-            boxShadow: 'var(--shadow)'
+            boxShadow: 'var(--shadow)',
+            overflow: 'hidden',
           }}>
-            {user.nickname.charAt(0).toUpperCase()}
+            {user.avatarUrl ? (
+              <img src={user.avatarUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+            ) : (
+              user.nickname.charAt(0).toUpperCase()
+            )}
           </div>
           <div className="profile-main">
             <div className="row space" style={{ gap: '12px', alignItems: 'baseline' }}>
