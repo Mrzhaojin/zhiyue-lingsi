@@ -40,4 +40,6 @@ node_modules/
 
 # 服务端密钥（DeepSeek / Supabase service 等），绝不提交
 .env.server
-.env.server.*
+
+# 本地 embedding 模型与 RAG 索引缓存
+server/.cache/

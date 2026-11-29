@@ -11,8 +11,8 @@
 | Supabase 鉴权 | ✅ | 每个请求校验 access token（`/auth/v1/user`），60s 缓存，token 不落日志 |
 | 流式对话 | ✅ | SSE：`meta` / `delta` / `done` / `error`；关闭 Nginx 缓冲 |
 | 赏析/翻译/查词 | ✅ | `/responses`、`/translate`、`/word`，失败明确抛错，无假数据降级 |
-| RAG 检索 | ✅ v1（关键词/全文） | 检索公版书章节 + 已发布笔记，RLS 约束下的公开内容 |
-| 引用展示 | ✅ | 助手消息下方显示 `[1] 标题`，点击跳转书目/笔记 |
+| RAG 检索 | ✅ v2（向量+关键词 hybrid） | 本地 bge-small-zh-v1.5 + RRF 融合；Recall@5 1.0 / MRR 0.938 |
+| 引用展示 | ✅ | 助手消息下方显示 `[1] 标题`，点击跳转书目/笔记；浏览器实测通过 |
 | 限流与并发 | ✅ | 内存令牌桶（20/分钟、300/天/用户）+ 并发 20；多实例需换 Redis |
 | 前端接入 | ✅ | `services/ai.ts` 统一走 `/api/ai/*`，携带 Supabase JWT |
 | 密钥扫描 | ✅ | `npm run check:secrets`，CI 可接入 |

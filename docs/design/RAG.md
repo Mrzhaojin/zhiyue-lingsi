@@ -175,3 +175,52 @@ data: {"code":"UNAVAILABLE","message":"…","retryable":true}
 - 构造 30 条「问题 → 期望来源」样本，测 Recall@5 与引用正确率；
 - 无依据问题（如“书里有没有提到登月”）必须拒答；
 - 记录每次检索耗时与 token 消耗。
+
+---
+
+## 13. RAG v2 实现（2026-11-29）
+
+### Embedding
+
+- 默认 `provider=local`：Transformers.js + `Xenova/bge-small-zh-v1.5`（512 维，中文/中英混合，量化 ONNX，CPU 推理）。
+- 可选 `provider=http`：任何 OpenAI 兼容 `/embeddings` 服务；模型/维度由服务端决定。
+- 模型缓存：`server/.cache/models`（git 忽略）；首次运行需联网下载，国内可设 `EMBEDDING_REMOTE_HOST=https://hf-mirror.com`。
+- 隐私：本地 provider 下，语料与查询不出服务器；仅最终 prompt 发给 DeepSeek。
+
+### 索引
+
+- 语料：公版书简介、章节正文、已发布笔记（走 Supabase anon + RLS，只能看到公开内容）。
+- 切分：按句末优先的滑动窗口（默认 700 字 / 120 重叠），保留 `sourceId/type/bookId/to`。
+- 缓存：`server/.cache/rag-index.json`，包含向量与内容指纹；语料标题/摘要/正文任一变化都会触发重建。
+- 构建：BFF 启动后台构建（`ensureIndex`），也可 `npm run rag:index -- --force` 手动重建；构建期间 RAG 请求回退 v1 关键词检索。
+
+### 检索（hybrid + RRF）
+
+```text
+query ──► embedding ──► 向量 top30 ─┐
+  └────► 关键词分词 ──► 关键词 top30 ─┴─► RRF(k=60) ─► 阅读页 bookId 加权 ─► 来源去重 top5
+```
+
+- 低于 `RAG_MIN_SEMANTIC_SCORE` 且无关键词命中的 chunk 会被丢弃；
+- 引用按 `type:id` 去重（同一章节多个 chunk 只展示一次）；
+- 引用卡片带 `semanticScore`，供评测与调试。
+
+### 评测集与结果
+
+- `eval/rag-questions.json`：12 条可回答问题（覆盖 3 本书/3 个章节）+ 4 条不可回答/假前提问题。
+- `npm run eval:rag`：Recall@5、MRR@5（检索层）。
+- `npm run eval:rag -- --e2e`：额外调用模型，检查拒答率与引用 grounded（需 BFF 与测试账号）。
+
+```text
+Recall@5 = 1.000
+MRR@5    = 0.938
+Refusal(e2e) = 1.000
+Grounded     = 1.000
+```
+
+### 已知边界
+
+- 语料目前只有 6 个 chunk（3 本书 + 3 个开篇章节），评测规模小，指标偏乐观；
+- 索引是全量重建，语料大时需改增量索引；
+- 单机内存索引；多实例需把向量写入 pgvector 或外部向量库；
+- 拒答靠语义分数阈值与 prompt 双重约束，复杂假前提仍可能被模型用常识补全（评测已覆盖 4 例）。

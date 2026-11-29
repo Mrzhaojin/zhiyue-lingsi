@@ -17,7 +17,9 @@
     "bff": "node server/index.mjs",
     "verify:ai": "node scripts/verify-ai.mjs",
     "test:server": "node --test server/*.test.mjs",
-    "check:secrets": "node scripts/check-secrets.mjs"
+    "check:secrets": "node scripts/check-secrets.mjs",
+    "rag:index": "node scripts/rag-index.mjs",
+    "eval:rag": "node scripts/eval-rag.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.103.0",
@@ -36,6 +38,7 @@
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1",
     "@eslint/js": "^9.39.4",
+    "@huggingface/transformers": "^4.3.2",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^24.12.0",

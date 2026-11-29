@@ -5,6 +5,8 @@ import { complete, parseJsonLoose, streamChat } from './deepseek.mjs'
 import { applyCors, clientIp, logRequest, readJson, sendJson, sseInit, sseSend } from './http.mjs'
 import { createConcurrencyGuard, createRateLimiter } from './rate-limit.mjs'
 import { buildRagMessages, retrieve } from './rag.mjs'
+import { ensureIndex, ragStatus } from './rag-index.mjs'
+import { hybridRetrieve } from './retrieval-v2.mjs'
 
 assertConfig()
 
@@ -79,7 +81,8 @@ async function handleChat(req, res, user) {
   let citations = []
   if (mode === 'rag') {
     const query = lastUserContent(messages)
-    citations = await retrieve({ query, bookId })
+    const hybrid = await hybridRetrieve(query, { bookId })
+    citations = hybrid?.citations ?? (await retrieve({ query, bookId }))
     payload = buildRagMessages({ query, sources: citations, system: system ?? DEFAULT_CHAT_SYSTEM })
   } else {
     payload = [{ role: 'system', content: system ?? DEFAULT_CHAT_SYSTEM }, ...messages]
@@ -128,6 +131,16 @@ async function handleChat(req, res, user) {
     clearTimeout(timeout)
     guard.release()
   }
+}
+
+async function handleRetrieve(req, res) {
+  const body = await readJson(req)
+  const query = typeof body.query === 'string' ? body.query.slice(0, 500) : ''
+  if (!query.trim()) throw Object.assign(new Error('query 不能为空'), { status: 400 })
+  const bookId = typeof body.bookId === 'string' ? body.bookId : undefined
+  const hybrid = await hybridRetrieve(query, { bookId })
+  const citations = hybrid?.citations ?? (await retrieve({ query, bookId }))
+  sendJson(res, 200, { mode: hybrid?.mode ?? 'lexical', citations, index: ragStatus() })
 }
 
 async function handleResponses(req, res) {
@@ -198,14 +211,14 @@ const server = createServer(async (req, res) => {
 
   try {
     if (req.method === 'GET' && path === '/api/ai/health') {
-      sendJson(res, 200, { ok: true, model: config.deepseek.model, rag: true })
+      sendJson(res, 200, { ok: true, model: config.deepseek.model, rag: ragStatus() })
       return
     }
     if (req.method !== 'POST') {
       sendJson(res, 404, { error: 'Not Found' })
       return
     }
-    if (!['/api/ai/chat', '/api/ai/responses', '/api/ai/translate', '/api/ai/word'].includes(path)) {
+    if (!['/api/ai/chat', '/api/ai/responses', '/api/ai/translate', '/api/ai/word', '/api/ai/retrieve'].includes(path)) {
       sendJson(res, 404, { error: 'Not Found' })
       return
     }
@@ -216,6 +229,7 @@ const server = createServer(async (req, res) => {
     if (path === '/api/ai/chat') await handleChat(req, res, user)
     else if (path === '/api/ai/responses') await handleResponses(req, res)
     else if (path === '/api/ai/translate') await handleTranslate(req, res)
+    else if (path === '/api/ai/retrieve') await handleRetrieve(req, res)
     else await handleWord(req, res)
 
     logRequest({ method: req.method, path, status: res.statusCode, ms: Date.now() - startedAt, userHash: userHash(user) })
@@ -232,6 +246,10 @@ server.headersTimeout = 20_000
 
 server.listen(config.port, process.env.BFF_HOST ?? '127.0.0.1', () => {
   console.log('[bff] started', JSON.stringify(safeConfigSummary()))
+  // 后台构建向量索引；聊天在索引未就绪时回退关键词检索
+  ensureIndex().catch((error) => {
+    console.error('[rag] 索引构建失败：', error instanceof Error ? error.message : error)
+  })
 })
 
 function shutdown() {

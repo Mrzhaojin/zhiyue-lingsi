@@ -194,3 +194,15 @@ find /www/backup -name '*.gz' -mtime +14 -delete
 - 安全：只监听 127.0.0.1；安全组不开放 8787；CORS 白名单为生产域名；日志不记录正文与 token。
 - 轮换：模型 Key 泄露或例行轮换时，只改 env 文件并 `systemctl restart zhijian-bff`，前端无需重新构建。
 - 验证：`npm run verify:ai`（需测试账号）、`npm run check:secrets`。
+
+---
+
+## 10. Embedding / RAG 缓存（M3 v2）
+
+- 默认本地模型 `Xenova/bge-small-zh-v1.5`，缓存目录 `server/.cache/models`（当前约 23MB，量化 ONNX）。
+- 首次启动需联网下载；离线/国内服务器可：
+  1. 设 `EMBEDDING_REMOTE_HOST=https://hf-mirror.com`；或
+  2. 本地下载后把整个 `server/.cache` 同步到服务器（推荐，避免运行时出网）。
+- 向量索引文件 `server/.cache/rag-index.json`，语料变更后自动重建；也可 `npm run rag:index -- --force`。
+- CPU 推理：当前 6 chunks 首次建索引约 3–5s；语料规模上去后建议启动时预热。
+- 备份：`server/.cache` 可不备份（可重建），但离线部署时模型目录需要保留。

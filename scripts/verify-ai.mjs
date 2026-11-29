@@ -24,6 +24,8 @@ function check(name, ok, detail = '') {
 const health = await fetch(`${BASE}/health`)
 const healthBody = await health.text()
 check('BFF 健康检查', health.ok && healthBody.includes('deepseek-flash'), `HTTP ${health.status}`)
+const healthJson = (() => { try { return JSON.parse(healthBody) } catch { return null } })()
+check('RAG 索引已就绪', healthJson?.rag?.status === 'ready' && healthJson.rag.chunks > 0, `${healthJson?.rag?.status ?? 'unknown'} / ${healthJson?.rag?.chunks ?? 0} chunks`)
 check('健康响应不含密钥', !healthBody.includes('sk-') && !healthBody.includes('DEEPSEEK'))
 
 const unauthorized = await fetch(`${BASE}/chat`, {
@@ -66,6 +68,16 @@ check('回答无乱码替换符', !chat.deltas.includes('\uFFFD'))
 
 const rag = await sseChat({ messages: [{ role: 'user', content: '红楼梦讲了什么？' }], mode: 'rag' })
 check('RAG 模式返回引用字段', rag.status === 200 && rag.meta && Array.isArray(rag.meta.citations), `引用 ${rag.meta?.citations?.length ?? 'n/a'} 条`)
+check('RAG 至少命中一条公开语料', Array.isArray(rag.meta?.citations) && rag.meta.citations.length > 0, `引用 ${rag.meta?.citations?.length ?? 0} 条`)
+
+const retrieve = await fetch(`${BASE}/retrieve`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', ...auth },
+  body: JSON.stringify({ query: '红楼梦的作者是谁' }),
+  signal: AbortSignal.timeout(60_000),
+})
+const retrieveBody = await retrieve.json().catch(() => ({}))
+check('检索接口返回引用', retrieve.ok && Array.isArray(retrieveBody.citations) && retrieveBody.citations.length > 0, `mode=${retrieveBody.mode ?? 'n/a'}`)
 
 async function post(path, body) {
   const response = await fetch(`${BASE}${path}`, {

@@ -21,6 +21,24 @@ export const config = {
     url: (process.env.SUPABASE_URL ?? '').replace(/\/$/, ''),
     anonKey: process.env.SUPABASE_ANON_KEY ?? '',
   },
+  embedding: {
+    // local = 本地 Transformers.js；http = OpenAI 兼容 /embeddings
+    provider: process.env.EMBEDDING_PROVIDER === 'http' ? 'http' : 'local',
+    model: process.env.EMBEDDING_MODEL ?? 'Xenova/bge-small-zh-v1.5',
+    cacheDir: process.env.EMBEDDING_CACHE_DIR ?? 'server/.cache/models',
+    remoteHost: process.env.EMBEDDING_REMOTE_HOST ?? '',
+    allowRemote: process.env.EMBEDDING_ALLOW_REMOTE !== 'false',
+    baseUrl: (process.env.EMBEDDING_BASE_URL ?? '').replace(/\/$/, ''),
+    apiKey: process.env.EMBEDDING_API_KEY ?? '',
+    batchSize: Number(process.env.EMBEDDING_BATCH_SIZE ?? 8),
+  },
+  rag: {
+    indexFile: process.env.RAG_INDEX_FILE ?? 'server/.cache/rag-index.json',
+    topK: Number(process.env.RAG_TOP_K ?? 5),
+    chunkChars: Number(process.env.RAG_CHUNK_CHARS ?? 700),
+    chunkOverlap: Number(process.env.RAG_CHUNK_OVERLAP ?? 120),
+    minSemanticScore: Number(process.env.RAG_MIN_SEMANTIC_SCORE ?? 0.25),
+  },
   allowedOrigins: list(process.env.BFF_ALLOWED_ORIGINS, 'http://localhost:5173'),
   rate: {
     perMinute: Number(process.env.BFF_RATE_PER_MINUTE ?? 20),
@@ -44,6 +62,7 @@ export function safeConfigSummary() {
     model: config.deepseek.model,
     deepseekKey: config.deepseek.apiKey ? '已配置' : '缺失',
     supabase: Boolean(config.supabase.url && config.supabase.anonKey),
+    embedding: `${config.embedding.provider}:${config.embedding.model}`,
     origins: config.allowedOrigins,
     rate: config.rate,
   }
