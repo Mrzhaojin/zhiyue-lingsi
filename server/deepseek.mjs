@@ -23,6 +23,7 @@ export async function complete({ messages, maxTokens = config.deepseek.maxOutput
       max_tokens: maxTokens,
       temperature,
       stream: false,
+      ...(config.deepseek.thinkingDisabled ? { thinking: { type: 'disabled' } } : {}),
     }),
     signal: signal ?? AbortSignal.timeout(config.requestTimeoutMs),
   })
@@ -31,11 +32,11 @@ export async function complete({ messages, maxTokens = config.deepseek.maxOutput
   const message = data?.choices?.[0]?.message
   const text = typeof message?.content === 'string' ? message.content.trim() : ''
   if (!text) throw Object.assign(new Error('模型未返回内容'), { status: 502 })
-  return { text, usage: data?.usage ?? null }
+  return { text, usage: data?.usage ?? null, finishReason: data?.choices?.[0]?.finish_reason }
 }
 
 /** 逐段产出 SSE；reasoning_content 不向前端暴露，避免把思维链当正文。 */
-export async function* streamChat({ messages, maxTokens = config.deepseek.maxOutputTokens, temperature = config.deepseek.temperature, signal, onUsage }) {
+export async function* streamChat({ messages, maxTokens = config.deepseek.maxOutputTokens, temperature = config.deepseek.temperature, signal, onUsage, onFinish }) {
   const response = await fetch(`${config.deepseek.baseUrl}/chat/completions`, {
     method: 'POST',
     headers: headers(),
@@ -46,6 +47,7 @@ export async function* streamChat({ messages, maxTokens = config.deepseek.maxOut
       temperature,
       stream: true,
       stream_options: { include_usage: true },
+      ...(config.deepseek.thinkingDisabled ? { thinking: { type: 'disabled' } } : {}),
     }),
     signal,
   })
@@ -73,6 +75,8 @@ export async function* streamChat({ messages, maxTokens = config.deepseek.maxOut
           continue
         }
         if (parsed.usage) onUsage?.(parsed.usage)
+        const finishReason = parsed?.choices?.[0]?.finish_reason
+        if (finishReason) onFinish?.(finishReason)
         const delta = parsed?.choices?.[0]?.delta
         const content = typeof delta?.content === 'string' ? delta.content : ''
         if (content) yield content

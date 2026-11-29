@@ -12,7 +12,9 @@ export const config = {
     apiKey: process.env.DEEPSEEK_API_KEY ?? '',
     baseUrl: (process.env.DEEPSEEK_BASE_URL ?? 'https://api.deepseek.com').replace(/\/$/, ''),
     model: process.env.DEEPSEEK_MODEL ?? 'deepseek-flash',
-    maxOutputTokens: Number(process.env.DEEPSEEK_MAX_TOKENS ?? 1200),
+    maxOutputTokens: Number(process.env.DEEPSEEK_MAX_TOKENS ?? 2048),
+    // deepseek-flash 默认会先生成大量 reasoning；对话场景关闭推理，避免正文被截断
+    thinkingDisabled: process.env.DEEPSEEK_THINKING !== 'enabled',
     temperature: Number(process.env.DEEPSEEK_TEMPERATURE ?? 0.7),
   },
   supabase: {

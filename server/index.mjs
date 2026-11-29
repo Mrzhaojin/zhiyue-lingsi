@@ -11,6 +11,13 @@ assertConfig()
 const limiter = createRateLimiter({ perMinute: config.rate.perMinute, perDay: config.rate.perDay })
 const guard = createConcurrencyGuard(20)
 
+const DEFAULT_CHAT_SYSTEM = [
+  '你是“智阅灵思”的阅读助手。',
+  '用中文回答，结构清晰：先给结论，再分点说明，适当使用 Markdown 标题、列表和表格。',
+  '回答要具体、可执行；不确定时直接说明，不要编造。不要输出思考过程。',
+  '除非用户要求展开，否则控制在 500 字以内。',
+].join('')
+
 const TRANSLATE_TARGETS = {
   zh: '中文',
   en: '英文',
@@ -73,9 +80,9 @@ async function handleChat(req, res, user) {
   if (mode === 'rag') {
     const query = lastUserContent(messages)
     citations = await retrieve({ query, bookId })
-    payload = buildRagMessages({ query, sources: citations, system })
-  } else if (system) {
-    payload = [{ role: 'system', content: system }, ...messages]
+    payload = buildRagMessages({ query, sources: citations, system: system ?? DEFAULT_CHAT_SYSTEM })
+  } else {
+    payload = [{ role: 'system', content: system ?? DEFAULT_CHAT_SYSTEM }, ...messages]
   }
 
   if (!guard.tryAcquire()) {
@@ -94,12 +101,24 @@ async function handleChat(req, res, user) {
     sseSend(res, 'meta', { mode, citations })
 
     let chars = 0
-    for await (const chunk of streamChat({ messages: payload, signal: controller.signal })) {
+    let finishReason = ''
+    for await (const chunk of streamChat({
+      messages: payload,
+      signal: controller.signal,
+      onFinish: (reason) => {
+        finishReason = reason
+      },
+    })) {
       chars += chunk.length
       if (chars > 20_000) break
       sseSend(res, 'delta', { content: chunk })
     }
-    sseSend(res, 'done', { chars })
+    if (chars === 0) {
+      sseSend(res, 'error', { error: finishReason === 'length' ? '回答被截断，请重试' : '模型未返回内容，请重试' })
+      res.end()
+      return
+    }
+    sseSend(res, 'done', { chars, finishReason })
     res.end()
   } catch (error) {
     if (!started) throw error
@@ -117,10 +136,13 @@ async function handleResponses(req, res) {
   if (!input.trim()) throw Object.assign(new Error('input 不能为空'), { status: 400 })
   const system = typeof body.system === 'string' ? body.system.slice(0, 4_000) : undefined
   const result = await complete({
-    messages: [...(system ? [{ role: 'system', content: system }] : []), { role: 'user', content: input }],
-    maxTokens: 1_500,
+    messages: [
+      ...(system ? [{ role: 'system', content: system }] : []),
+      { role: 'user', content: input },
+    ],
+    maxTokens: 3_000,
   })
-  sendJson(res, 200, { text: result.text })
+  sendJson(res, 200, { text: result.text, finishReason: result.finishReason })
 }
 
 async function handleTranslate(req, res) {

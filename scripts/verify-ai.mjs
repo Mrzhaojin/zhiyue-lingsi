@@ -57,7 +57,12 @@ async function sseChat(body) {
 }
 
 const chat = await sseChat({ messages: [{ role: 'user', content: '用一句话说明阅读的价值。' }] })
+const doneMatch = chat.text.match(/event: done\ndata: (\{.*?\})\n/)
+const doneData = doneMatch ? JSON.parse(doneMatch[1]) : null
 check('登录后流式对话', chat.status === 200 && chat.deltas.length > 0, `HTTP ${chat.status}, 字符 ${chat.deltas.length}`)
+check('回答没有被截断', doneData?.finishReason === 'stop', `finishReason=${doneData?.finishReason ?? 'missing'}`)
+check('回答长度合理（非空壳）', chat.deltas.length > 30, `${chat.deltas.length} 字符`)
+check('回答无乱码替换符', !chat.deltas.includes('\uFFFD'))
 
 const rag = await sseChat({ messages: [{ role: 'user', content: '红楼梦讲了什么？' }], mode: 'rag' })
 check('RAG 模式返回引用字段', rag.status === 200 && rag.meta && Array.isArray(rag.meta.citations), `引用 ${rag.meta?.citations?.length ?? 'n/a'} 条`)

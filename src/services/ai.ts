@@ -57,8 +57,8 @@ export type ChatOptions = {
 }
 
 /**
- * 聊天流：消费 BFF 的 SSE（event: delta / data: {"content":"..."}），
- * 浏览器端不做逐字假回放。
+ * 聊天流：消费 BFF 的 SSE（event: delta / data: {"content":"..."}）。
+ * 注意：一个网络包里可能包含多个 SSE 事件，必须全部处理，不能遇到第一个 delta 就返回。
  */
 export async function streamDoubaoAPI(
   messages: Array<{ role: string; content: string }>,
@@ -85,40 +85,56 @@ export async function streamDoubaoAPI(
   const reader = response.body.getReader()
   const decoder = new TextDecoder()
   let buffer = ''
+
+  function handleBlock(controller: ReadableStreamDefaultController<string>, block: string): 'continue' | 'done' {
+    const lines = block.split('\n')
+    const event = lines.find((line) => line.startsWith('event:'))?.slice(6).trim() ?? 'message'
+    const payload = lines.find((line) => line.startsWith('data:'))?.slice(5).trim()
+    if (!payload) return 'continue'
+    let parsed: Record<string, unknown>
+    try {
+      parsed = JSON.parse(payload) as Record<string, unknown>
+    } catch {
+      return 'continue'
+    }
+    if (event === 'meta' && Array.isArray(parsed.citations)) {
+      options.onCitations?.(parsed.citations as AICitation[])
+      return 'continue'
+    }
+    if (event === 'delta' && typeof parsed.content === 'string' && parsed.content) {
+      controller.enqueue(parsed.content)
+      return 'continue'
+    }
+    if (event === 'error') {
+      controller.error(new Error(typeof parsed.error === 'string' ? parsed.error : 'AI 生成失败'))
+      return 'done'
+    }
+    if (event === 'done') {
+      controller.close()
+      return 'done'
+    }
+    return 'continue'
+  }
+
   return new ReadableStream<string>({
     async pull(controller) {
       while (true) {
+        while (true) {
+          const boundary = buffer.indexOf('\n\n')
+          if (boundary < 0) break
+          const block = buffer.slice(0, boundary)
+          buffer = buffer.slice(boundary + 2)
+          if (handleBlock(controller, block) === 'done') return
+        }
+
         const { done, value } = await reader.read()
         if (done) {
+          if (buffer.trim()) handleBlock(controller, buffer)
+          buffer = ''
           controller.close()
           return
         }
         buffer += decoder.decode(value, { stream: true })
-        const blocks = buffer.split('\n\n')
-        buffer = blocks.pop() ?? ''
-        for (const block of blocks) {
-          const lines = block.split('\n')
-          const event = lines.find((line) => line.startsWith('event:'))?.slice(6).trim() ?? 'message'
-          const payload = lines.find((line) => line.startsWith('data:'))?.slice(5).trim()
-          if (!payload) continue
-          try {
-            const parsed = JSON.parse(payload)
-            if (event === 'meta' && Array.isArray(parsed.citations)) options.onCitations?.(parsed.citations)
-            if (event === 'delta' && typeof parsed.content === 'string' && parsed.content) {
-              controller.enqueue(parsed.content)
-              return
-            }
-            if (event === 'error') throw new Error(parsed.error ?? 'AI 生成失败')
-            if (event === 'done') {
-              controller.close()
-              return
-            }
-          } catch (error) {
-            if (error instanceof SyntaxError) continue
-            controller.error(error)
-            return
-          }
-        }
       }
     },
     cancel(reason) {

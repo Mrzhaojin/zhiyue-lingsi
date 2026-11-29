@@ -62,3 +62,35 @@ npm run check:secrets   → 已跟踪文件无明文密钥
 2. 书库/笔记变更后触发索引（v2：embedding + `corpus_chunks`）。
 3. 用量统计与每日预算（按用户 token 计费）。
 4. 多实例限流（Redis）与可观测性（请求量、错误率、P95）。
+
+---
+
+## 2026-11-29 回答质量修复（用户反馈：内容混乱 / 排版差 / 句子不通顺）
+
+实测定位到三个独立缺陷，与“Agent 是否做完”无关：
+
+### 1. 推理模型 token 预算被吃掉（根因）
+
+- `deepseek-flash` 默认先输出 reasoning；原配置 `max_tokens=1200` 时实测 `reasoning_tokens=1199`、`content_len=0`、`finish_reason=length`。
+- 修复：请求体加 `thinking: { type: 'disabled' }`（对话场景），默认 `max_tokens=2048`，并加统一中文助手 system prompt（结论先行、Markdown、500 字内）。
+- 结果：同一“红楼梦人物关系”问题从 **0 字** 变为 **681 字结构化回答，`finishReason=stop`**。
+- 需要深度推理时可用 `DEEPSEEK_THINKING=enabled` 并同步提高 token 预算。
+
+### 2. 前端 SSE 解析丢事件（乱序/缺字元凶）
+
+- 旧实现：一个网络包里遇到第一个 `delta` 就 `return`，同包后续事件被丢弃。
+- 修复：改为按 `\n\n` 边界逐事件处理，处理完当前缓冲区再读下一块，EOF 时冲刷剩余块。
+- 验证：前端最终答案 428 字、3 个标题、9 个列表项、1 张表格，无乱码替换符。
+
+### 3. Markdown 被当纯文本渲染（排版差）
+
+- 新增 `react-markdown` + `remark-gfm`，禁用 raw HTML，表格/列表/标题/代码块正常渲染。
+- 新增 `.ai-markdown` 主题样式（深浅色都适配）。
+
+### 4. 旧脏缓存迁移
+
+- 旧版本把截断/乱序内容写进了 localStorage 与对话线程；聊天缓存 key 升级为 `_v2`，清空对话时同时断开旧 thread，避免旧消息合并回来。
+
+### 新增回归门禁
+
+- `verify:ai` 增加：`finishReason=stop`、回答长度 >30、无 `\uFFFD` 乱码 —— 现 **14/14**。

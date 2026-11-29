@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { MarkdownMessage } from './MarkdownMessage'
 import { useBooks } from '../features/library/queries'
 import { useAppendMessage, useCreateThread, useThreadMessages } from '../features/assistant/queries'
 import { useSaveNote } from '../features/notes/queries'
@@ -28,11 +29,12 @@ export function GlobalAIAssistant() {
   const { state } = useAuth()
   const user = state.status === 'authenticated' ? state.user : null
   // 聊天记录按用户隔离：以前所有账号共用一个 key，换账号能看到上一个人的完整对话
-  const chatStorageKey = `rf_ai_chat_messages:${user?.id ?? 'anonymous'}`
+  // v2：旧版曾把被截断/乱序的流式内容持久化，升级后不再加载旧缓存
+  const chatStorageKey = `rf_ai_chat_messages_v2:${user?.id ?? 'anonymous'}`
 
   const [open, setOpen] = useState(false)
   const [input, setInput] = useState('')
-  const [threadId, setThreadId] = useState<string | null>(() => readSession<string | null>('rf_ai_thread_id', null))
+  const [threadId, setThreadId] = useState<string | null>(() => readSession<string | null>('rf_ai_thread_id_v2', null))
   const [messages, setMessages] = useState<ChatMessage[]>(() => {
     const savedMessages = readStorage<ChatMessage[] | null>(chatStorageKey, null)
     if (savedMessages) {
@@ -170,7 +172,7 @@ export function GlobalAIAssistant() {
         userId: user.id,
         title: location.pathname.startsWith('/read/') ? '阅读页对话' : '阅读AI对话',
       })
-      writeSession('rf_ai_thread_id', t.id)
+      writeSession('rf_ai_thread_id_v2', t.id)
       setThreadId(t.id)
       return t.id
     }
@@ -364,8 +366,10 @@ export function GlobalAIAssistant() {
                       },
                     ]
                     setMessages(welcomeMsg)
-                    // 写入当前用户的 key；旧版本这里误用了全局 key，会把别人的记录一起清掉
                     writeStorage(chatStorageKey, welcomeMsg)
+                    // 断开旧 thread：下次提问会新建对话，避免旧库里被截断的消息再次合并进来
+                    setThreadId(null)
+                    writeSession('rf_ai_thread_id_v2', null)
                   }}
                   style={{
                     border: '1px solid var(--border)',
@@ -445,11 +449,15 @@ export function GlobalAIAssistant() {
                     borderBottomLeftRadius: msg.role === 'assistant' ? '4px' : '16px',
                     fontSize: '13px',
                     lineHeight: 1.6,
-                    whiteSpace: 'pre-wrap',
+                    whiteSpace: msg.role === 'user' ? 'pre-wrap' : 'normal',
                     boxShadow: msg.role === 'user' ? '0 2px 8px rgba(var(--accent-rgb), 0.2)' : 'none',
                   }}
                 >
-                  <div>{msg.content}</div>
+                  {msg.role === 'assistant' ? (
+                    <MarkdownMessage content={msg.content} />
+                  ) : (
+                    <div>{msg.content}</div>
+                  )}
                   {msg.role === 'assistant' && msg.payload?.kind === 'book_cards' && (
                     <div style={{ marginTop: '12px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
                       {msg.payload.bookIds
