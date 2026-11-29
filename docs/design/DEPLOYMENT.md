@@ -182,3 +182,15 @@ find /www/backup -name '*.gz' -mtime +14 -delete
 | FR-I8 腾讯云宝塔 | 第 1–3 节 |
 | FR-I9 备份恢复 | 第 5 节 + 月度演练 |
 | NFR-3 安全 | 第 6 节 |
+
+---
+
+## 9. AI BFF 实际部署（M3）
+
+- 目录：`server/`（Node 内置 http，无框架依赖）；启动：`node server/index.mjs`。
+- 环境：`/www/wwwroot/zhiyue/shared/env/bff.env`（600，www-data），见 `.env.server.example`。
+- systemd 单元：`deploy/zhijian-bff.service`；Nginx SSE 片段：`deploy/nginx-ai.conf`。
+- 反向代理关键项：`proxy_buffering off`、`proxy_read_timeout 120s`、`client_max_body_size 128k`、`access_log off`。
+- 安全：只监听 127.0.0.1；安全组不开放 8787；CORS 白名单为生产域名；日志不记录正文与 token。
+- 轮换：模型 Key 泄露或例行轮换时，只改 env 文件并 `systemctl restart zhijian-bff`，前端无需重新构建。
+- 验证：`npm run verify:ai`（需测试账号）、`npm run check:secrets`。

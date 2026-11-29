@@ -37,3 +37,7 @@ node_modules/
 *.njsproj
 *.sln
 *.sw?
+
+# 服务端密钥（DeepSeek / Supabase service 等），绝不提交
+.env.server
+.env.server.*

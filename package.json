@@ -13,7 +13,11 @@
     "preview": "vite preview",
     "verify:cloud": "node scripts/verify-cloud.mjs",
     "check:sql": "node scripts/check-sql.mjs",
-    "verify:cloud:rls": "node scripts/verify-cloud-rls.mjs"
+    "verify:cloud:rls": "node scripts/verify-cloud-rls.mjs",
+    "bff": "node server/index.mjs",
+    "verify:ai": "node scripts/verify-ai.mjs",
+    "test:server": "node --test server/*.test.mjs",
+    "check:secrets": "node scripts/check-secrets.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.103.0",

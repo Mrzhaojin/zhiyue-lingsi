@@ -4,7 +4,7 @@ import { useBooks } from '../features/library/queries'
 import { useAppendMessage, useCreateThread, useThreadMessages } from '../features/assistant/queries'
 import { useSaveNote } from '../features/notes/queries'
 import { BookCover } from './BookCover'
-import { streamDoubaoAPI, type AIAssistantHistoryItem } from '../services/ai'
+import { streamDoubaoAPI, type AIAssistantHistoryItem, type AICitation } from '../services/ai'
 import { useToast } from '../ui/useToast'
 import { useAuth } from '../modules/auth/client'
 import { readSession, readStorage, writeSession, writeStorage } from '../lib/storage'
@@ -18,6 +18,7 @@ type ChatMessage = {
   content: string
   createdAt: number
   payload?: { kind: 'book_cards'; bookIds: string[] }
+  citations?: AICitation[]
 }
 
 export function GlobalAIAssistant() {
@@ -62,8 +63,9 @@ export function GlobalAIAssistant() {
 
   const [position, setPosition] = useState({ x: -20, y: -80 })
   const isDragging = useRef(false)
+  const didDrag = useRef(false)
   const dragStart = useRef({ x: 0, y: 0 })
-  const initialPosition = useRef({ x: 0, y: 0 })
+  const [useRag, setUseRag] = useState(false)
 
   const booksQuery = useBooks({ limit: 200 })
   const booksIndex = useMemo(
@@ -106,10 +108,9 @@ export function GlobalAIAssistant() {
       if (!isDragging.current) return
       const dx = e.clientX - dragStart.current.x
       const dy = e.clientY - dragStart.current.y
-      setPosition({
-        x: initialPosition.current.x + dx,
-        y: initialPosition.current.y + dy,
-      })
+      if (Math.abs(dx) > 5 || Math.abs(dy) > 5) didDrag.current = true
+      setPosition((prev) => ({ x: prev.x + dx, y: prev.y + dy }))
+      dragStart.current = { x: e.clientX, y: e.clientY }
     }
     const handleMouseUp = () => {
       isDragging.current = false
@@ -118,10 +119,9 @@ export function GlobalAIAssistant() {
       if (!isDragging.current) return
       const dx = e.touches[0].clientX - dragStart.current.x
       const dy = e.touches[0].clientY - dragStart.current.y
-      setPosition({
-        x: initialPosition.current.x + dx,
-        y: initialPosition.current.y + dy,
-      })
+      if (Math.abs(dx) > 5 || Math.abs(dy) > 5) didDrag.current = true
+      setPosition((prev) => ({ x: prev.x + dx, y: prev.y + dy }))
+      dragStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }
     }
 
     window.addEventListener('mousemove', handleMouseMove)
@@ -138,16 +138,17 @@ export function GlobalAIAssistant() {
 
   const handlePointerDown = (e: React.MouseEvent | React.TouchEvent) => {
     isDragging.current = true
+    didDrag.current = false
     const clientX = 'touches' in e ? e.touches[0].clientX : (e as React.MouseEvent).clientX
     const clientY = 'touches' in e ? e.touches[0].clientY : (e as React.MouseEvent).clientY
     dragStart.current = { x: clientX, y: clientY }
-    initialPosition.current = { ...position }
   }
 
   const handleClick = (e: React.MouseEvent) => {
-    // If dragged significantly, don't open
-    if (Math.abs(position.x - initialPosition.current.x) > 5 || Math.abs(position.y - initialPosition.current.y) > 5) {
+    // 只有真正拖动过才拦截；键盘/读屏触发的 click 没有 pointerdown，也必须能打开
+    if (didDrag.current) {
       e.preventDefault()
+      didDrag.current = false
       return
     }
     setOpen(true)
@@ -206,8 +207,15 @@ export function GlobalAIAssistant() {
           content: m.content
         }))
 
-        // 调用流式API
-        const stream = await streamDoubaoAPI(messagesForApi)
+        // 调用流式 API；检索模式会先查云端书库并返回引用
+        const bookId = location.pathname.startsWith('/read/') ? location.pathname.split('/')[2] : undefined
+        const stream = await streamDoubaoAPI(messagesForApi, {
+          mode: useRag ? 'rag' : 'chat',
+          bookId,
+          onCitations: (citations) => {
+            setMessages((prev) => prev.map((msg) => (msg.id === assistantMsgId ? { ...msg, citations } : msg)))
+          },
+        })
         const reader = stream.getReader()
         let responseContent = ''
 
@@ -329,6 +337,21 @@ export function GlobalAIAssistant() {
                 <div style={{ fontSize: '16px', fontWeight: '500' }}>AI 伴读助手</div>
               </div>
               <div className="row gap" style={{ gap: '12px' }}>
+                <button
+                  onClick={() => setUseRag((value) => !value)}
+                  title={useRag ? '当前：回答会先检索云端书库/笔记并附来源' : '当前：纯模型对话，不检索书库'}
+                  style={{
+                    border: '1px solid var(--border)',
+                    background: useRag ? 'var(--accent-bg)' : 'var(--surface)',
+                    color: useRag ? 'var(--accent)' : 'inherit',
+                    borderRadius: '8px',
+                    padding: '6px 10px',
+                    fontSize: '12px',
+                    cursor: 'pointer',
+                  }}
+                >
+                  {useRag ? '检索：开' : '检索：关'}
+                </button>
                 <button
                   className="btn icon"
                   onClick={() => {
@@ -459,6 +482,29 @@ export function GlobalAIAssistant() {
                             </div>
                           </button>
                         ))}
+                    </div>
+                  )}
+                  {msg.role === 'assistant' && msg.citations && msg.citations.length > 0 && (
+                    <div style={{ marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                      <div style={{ fontSize: '11px', opacity: 0.6 }}>引用来源</div>
+                      {msg.citations.map((citation, index) => (
+                        <button
+                          key={citation.type + ':' + citation.id}
+                          onClick={() => navigate(citation.to)}
+                          title={citation.snippet}
+                          style={{
+                            textAlign: 'left',
+                            padding: '8px 10px',
+                            borderRadius: '8px',
+                            border: '1px solid var(--border)',
+                            background: 'var(--surface)',
+                            fontSize: '12px',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <span style={{ color: 'var(--accent)' }}>[{index + 1}]</span> {citation.title}
+                        </button>
+                      ))}
                     </div>
                   )}
                   {msg.role === 'assistant' && msg.content.trim() && (

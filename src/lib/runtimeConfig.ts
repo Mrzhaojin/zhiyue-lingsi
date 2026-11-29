@@ -17,8 +17,12 @@ export const forceLocalMode = readEnv(import.meta.env.VITE_LOCAL_MODE).toLowerCa
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey)
 export const runtimeMode: RuntimeMode = forceLocalMode || !isSupabaseConfigured ? 'local' : 'cloud'
 
-/** AI 代理地址（同源优先），为空时 AI 功能整体不可用，而不是假装可用。 */
-export const aiProxyUrl = readEnv(import.meta.env.VITE_AI_PROXY_URL).replace(/\/$/, '')
+/**
+ * AI 代理地址：优先显式配置；云端模式默认同源 /api/ai。
+ * 本地模式没有 BFF，AI 功能明确不可用，而不是假装可用。
+ */
+const configuredAiProxy = readEnv(import.meta.env.VITE_AI_PROXY_URL).replace(/\/$/, '')
+export const aiProxyUrl = configuredAiProxy || (runtimeMode === 'cloud' ? '/api/ai' : '')
 export const isAiConfigured = aiProxyUrl.length > 0
 
 export function runtimeLabel(): string {
