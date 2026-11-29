@@ -11,6 +11,7 @@
 | `migrations/0003_rpc.sql` | 发布、软删/恢复、互动、评论、浏览数、计数对账等服务端函数 |
 | `all-in-one.sql` | 上面三个文件的合并版，供 Dashboard 一次性粘贴 |
 | `../scripts/verify-cloud.mjs` | 只读验证：连通性、表是否存在、匿名 RLS、登录态 profile |
+| `../scripts/verify-cloud-rls.mjs` | 写路径验证：草稿→发布→点赞→匿名可见性→防提权→软删（需测试账号） |
 | `seed.sql` | 公版书种子（可重复执行） |
 
 ## 应用步骤

@@ -26,12 +26,14 @@ npm run verify:cloud                → 2/8（auth ✅，表/RLS 待执行迁移
 项目里原有三张模板表：`posts`、`users`、`comments`（结构与目标不一致，其中 `posts` 有 5 行数据）。
 迁移已把 `posts/comments` 自动改名为 `legacy_posts/legacy_comments`，**5 行数据原样保留**；`users` 保留不动。
 
-## 剩余验收（登录态）
+## 登录态验收（已完成）
 
-1. 创建已确认测试账号：Dashboard → Authentication → Users → Add user（勾选 Auto Confirm User）。
-2. 在 `.env.local` 增加 `CLOUD_TEST_EMAIL` / `CLOUD_TEST_PASSWORD`。
-3. `npm run verify:cloud`，期望 9/9（新增“测试账号可登录”“登录后可读自己的 profile”）。
-4. 可选：SQL Editor 执行 `supabase/seed.sql`，写入 3 本公版书。
+测试账号 `test@zhiyue.local` 已创建并自动确认；`.env.local` 含 `CLOUD_TEST_EMAIL/PASSWORD`（git 忽略）。
+
+- `verify:cloud`：10/10
+- `verify:cloud:rls`：11/11（真实写入路径，结束后软删测试数据）
+
+可选：SQL Editor 执行 `supabase/seed.sql` 写入 3 本公版书。
 
 ## 已知边界（不装样子）
 

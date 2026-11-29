@@ -12,7 +12,8 @@
     "verify": "npm run typecheck && npm run lint && npm test && npm run build",
     "preview": "vite preview",
     "verify:cloud": "node scripts/verify-cloud.mjs",
-    "check:sql": "node scripts/check-sql.mjs"
+    "check:sql": "node scripts/check-sql.mjs",
+    "verify:cloud:rls": "node scripts/verify-cloud-rls.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.103.0",
