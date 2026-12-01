@@ -45,3 +45,6 @@ node_modules/
 server/.cache/
 
 .env.production.local
+
+# 部署用临时 SSH 私钥
+.ssh-deploy/
