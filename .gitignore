@@ -43,3 +43,5 @@ node_modules/
 
 # 本地 embedding 模型与 RAG 索引缓存
 server/.cache/
+
+.env.production.local

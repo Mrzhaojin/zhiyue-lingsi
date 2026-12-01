@@ -10,6 +10,8 @@ import { hybridRetrieve } from './retrieval-v2.mjs'
 
 assertConfig()
 
+const startedAt = Date.now()
+
 const limiter = createRateLimiter({ perMinute: config.rate.perMinute, perDay: config.rate.perDay })
 const guard = createConcurrencyGuard(20)
 
@@ -210,8 +212,14 @@ const server = createServer(async (req, res) => {
   }
 
   try {
-    if (req.method === 'GET' && path === '/api/ai/health') {
-      sendJson(res, 200, { ok: true, model: config.deepseek.model, rag: ragStatus() })
+    if (req.method === 'GET' && (path === '/healthz' || path === '/api/ai/health')) {
+      sendJson(res, 200, {
+        ok: true,
+        service: 'zhiyue-bff',
+        uptimeSeconds: Math.round((Date.now() - startedAt) / 1000),
+        model: config.deepseek.model,
+        rag: ragStatus(),
+      })
       return
     }
     if (req.method !== 'POST') {

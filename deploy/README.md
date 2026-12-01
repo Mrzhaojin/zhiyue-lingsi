@@ -1,41 +1,51 @@
-# BFF 部署（腾讯云 + 宝塔）
+# 生产部署（腾讯云 + 宝塔）
 
-## 1. 环境文件
+完整手册见 `docs/deploy/RUNBOOK.md`，这里是最短路径。
 
-```bash
-sudo mkdir -p /www/wwwroot/zhiyue/shared/env
-sudo cp .env.server.example /www/wwwroot/zhiyue/shared/env/bff.env
-sudo chmod 600 /www/wwwroot/zhiyue/shared/env/bff.env
-sudo chown www-data:www-data /www/wwwroot/zhiyue/shared/env/bff.env
+## 目录约定
+
+```text
+/www/wwwroot/zhiyue/
+  src/                     # git checkout（部署脚本在这里执行）
+  releases/<时间戳>/        # dist + server + node_modules
+  current -> releases/...  # Nginx root 与 systemd WorkingDirectory
+  shared/
+    env/bff.env            # 600，服务端密钥
+    env/frontend.env       # 构建期 VITE_*（公开）
+    cache/models           # embedding 模型缓存
+    cache/rag-index.json   # 向量索引
+    logs/
 ```
 
-填入 DeepSeek Key、Supabase URL/anon key；**不要**把该文件放进仓库或前端构建。
-
-## 2. systemd
+## 首次部署
 
 ```bash
+sudo mkdir -p /www/wwwroot/zhiyue/{releases,shared/env,shared/cache,shared/logs}
+sudo git clone <repo> /www/wwwroot/zhiyue/src
+sudo cp deploy/bff.env.example /www/wwwroot/zhiyue/shared/env/bff.env
+sudo cp deploy/frontend.env.example /www/wwwroot/zhiyue/shared/env/frontend.env
+sudo chmod 600 /www/wwwroot/zhiyue/shared/env/*.env
+# 填好两个 env 文件后：
 sudo cp deploy/zhijian-bff.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now zhijian-bff
-curl -s http://127.0.0.1:8787/api/ai/health
+sudo systemctl daemon-reload && sudo systemctl enable zhijian-bff
+sudo cp deploy/nginx-site.conf /etc/nginx/conf.d/zhiyue.conf  # 改域名/证书路径
+sudo nginx -t && sudo systemctl reload nginx
+sudo bash /www/wwwroot/zhiyue/src/deploy/release.sh
 ```
 
-## 3. Nginx
-
-把 `deploy/nginx-ai.conf` 的 location 加入站点配置（HTTPS server 内），`nginx -t && nginx -s reload`。
-
-## 4. 安全清单
-
-- [ ] BFF 只监听 `127.0.0.1:8787`（默认）；云安全组不开放 8787
-- [ ] `/api/ai/` 走 TLS，`proxy_buffering off`（SSE）
-- [ ] `BFF_ALLOWED_ORIGINS` 只填生产域名
-- [ ] env 文件 600 权限、非 root 运行、日志不记录正文/token
-- [ ] 定期轮换模型 Key；泄露时立即在供应商控制台吊销
-- [ ] 单机内存限流；扩容到多实例时改为 Redis 限流
-
-## 5. 验证
+## 更新 / 回滚
 
 ```bash
-npm run verify:ai           # 需要本机 BFF + .env.local 测试账号
-npm run check:secrets       # 确认仓库无明文密钥
+sudo bash /www/wwwroot/zhiyue/src/deploy/release.sh
+sudo bash /www/wwwroot/zhiyue/src/deploy/rollback.sh
+```
+
+## 验证
+
+```bash
+npm run preflight
+npm run healthcheck -- --url=https://zhiyue.example.com
+npm run verify:ai
+npm run verify:storage
+npm run verify:storage:cleanup
 ```

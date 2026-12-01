@@ -9,7 +9,7 @@
     "typecheck": "tsc -b --pretty false",
     "lint": "eslint .",
     "test": "vitest run",
-    "verify": "npm run typecheck && npm run lint && npm test && npm run build",
+    "verify": "npm run typecheck && npm run lint && npm test && npm run test:server && npm run check:secrets && npm run build",
     "preview": "vite preview",
     "verify:cloud": "node scripts/verify-cloud.mjs",
     "check:sql": "node scripts/check-sql.mjs",
@@ -22,7 +22,9 @@
     "eval:rag": "node scripts/eval-rag.mjs",
     "verify:storage": "node scripts/verify-storage.mjs",
     "storage:cleanup": "node scripts/storage-cleanup.mjs",
-    "verify:storage:cleanup": "node scripts/verify-storage-cleanup.mjs"
+    "verify:storage:cleanup": "node scripts/verify-storage-cleanup.mjs",
+    "preflight": "node scripts/preflight.mjs",
+    "healthcheck": "node scripts/healthcheck.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.103.0",
